@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Hike up a Mountain of Us</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
@@ -29,27 +29,31 @@
 <div id="game" hidden>
   <header>
     <h2 id="place"></h2>
-    <ol id="progress" aria-hidden="true"></ol>
+    <ol id="progress" aria-label="Stops"></ol>
   </header>
+  <button id="mute" class="btn" hidden><svg viewBox="0 0 13 11" aria-hidden="true" shape-rendering="crispEdges">
+    <path d="M0 4h2v3H0zM2 3h2v5H2zM4 1h2v9H4z"/><path class="on" d="M8 4h1v3H8zM10 2h1v7h-1zM12 0h1v11h-1z"/>
+    <path class="x" d="M8 3h1v1H8zM9 4h1v1H9zM10 5h1v1h-1zM11 6h1v1h-1zM12 7h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM9 6h1v1H9zM8 7h1v1H8z"/>
+  </svg></button>
   <button id="gift" hidden><span></span></button>
+  <button id="hug" aria-label="Hug" title="Hug" hidden></button>
   <button id="door" hidden><span></span></button>
-  <div id="screen" hidden></div>
   <section id="panel" role="dialog" aria-label="Gift" tabindex="-1" hidden></section>
   <footer>
     <p id="text" aria-live="polite"></p>
     <nav>
       <button id="back" class="btn">&#8592; Back</button>
       <button id="fwd" class="btn main">Forward &#8594;</button>
-      <button id="mute" class="btn" hidden></button>
       <button id="exit" class="btn main" hidden></button>
     </nav>
   </footer>
 </div>
 
-<script src="js/config.js"></script>
-<script src="js/flowers.js"></script>
-<script src="js/heart.js"></script>
-<script src="js/scenery.js"></script>
-<script src="js/game.js"></script>
+<!-- after editing a js or css file, raise its ?v= number so browsers fetch the new one -->
+<script src="js/config.js?v=10"></script>
+<script src="js/flowers.js?v=10"></script>
+<script src="js/heart.js?v=10"></script>
+<script src="js/scenery.js?v=10"></script>
+<script src="js/game.js?v=10"></script>
 </body>
 </html>

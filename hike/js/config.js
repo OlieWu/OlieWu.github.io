@@ -31,7 +31,24 @@ window.HIKE = {
     framesPerSecond: 8,
   },
 
-  walkSpeed: 85, // bigger = faster
+  // Waiting at the top, jumping up and down. src: "" = nobody there.
+  // One row of frames: the whole jump (knees bend for the first 30%, then in the air).
+  cheerer: {
+    src: "sprites/olie.png",
+    frames: 10,        // jump frames
+    frameWidth: 80,
+    frameHeight: 88,
+    displayHeight: 44, // sharpest at half of frameHeight. Shirley is 36.
+    jumpHeight: 9,     // how far off the ground
+    jumpEvery: 0.8,    // seconds per jump
+    // Click him and they hug. Same frame size and height as above. hug: "" = no hug.
+    hug: "sprites/hug.png",
+    hugFrames: 4,
+    hugSeconds: 5,
+    hugText: "Hug!",   // line shown while they hug
+  },
+
+  walkSpeed: 65, // bigger = faster
 
   // place:   name shown at the top
   // text:    line shown when you arrive
@@ -40,18 +57,27 @@ window.HIKE = {
   // mustFinish: true = can't go forward until the gift is finished
   stages: [
     { id: "annarbor", place: "Ann Arbor", text: "Algonquin Units 5 and 6",
-      trail: "One foot in front of the other…" },
+      trail: "Walking…" },
     { id: "temple", place: "The Love Temple", text: "Yue Lao, [TODO: ADD MORE] ",
       button: "Take the paper", trail: "Talking starts!" },
     { id: "newyork", place: "New York", text: "Almost didn't happen...",
       button: "Open the gift", trail: "Pretty flowers for my pretty girl" },
-    { id: "philly", place: "Philly", text: "Another gift. This one has a question inside.",
+    { id: "philly", place: "Philly", text: "Open up!",
       button: "Open the gift", mustFinish: true, trail: "Cali time" },
     { id: "sf", place: "San Francisco", text: "[TODO: add with something that happens in sf]",
       button: "Open the gift", trail: "Almost at the top…" },
     { id: "summit", place: "The Top", text: "Suprise! ",
       button: "Open the gift" },
   ],
+
+  // Hidden music. Put the song files in hike/audio/ with these names.
+  // startAt / endAt: seconds into the song. It loops between them (leave endAt out to play to the end).
+  music: {
+    // Jay Chou - I Do. Starts on arriving at "from", pauses in the rave, then carries on.
+    trail: { src: "audio/i-do.mp3", from: "newyork", startAt: 0, volume: 0.7 },
+    // ILLENIUM - Forever. Only inside the rave. Starts at the first drop (1:07). The second drop is at 131.
+    rave: { src: "audio/forever.m4a", startAt: 62, volume: 0.8 },
+  },
 
   temple: {
     question: "What is your type?",
@@ -76,13 +102,10 @@ window.HIKE = {
   rave: {
     button: "Go inside",
     place: "The Rave",
-    text: "Lasers. Just lasers.",
+    text: "News years kisses",
     exit: "Exit",
     dancer: "sprites/shirley-dance.png", // 4 dancing frames, same frame size as the character
-    beatsPerMinute: 124,
-    // Song: the part after "v=" in a YouTube link. "" = no music. Plays only while she's inside.
-    youtube: "L2OR9XoFFWw", // Gryffin & ILLENIUM - Feel Good ft. Daya (official audio)
-    startAt: 0,             // seconds into the song
+    beatsPerMinute: 150, // matches Forever
   },
 
   letter: {

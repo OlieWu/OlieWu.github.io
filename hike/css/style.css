@@ -40,21 +40,25 @@ h1{margin:0;font-size:clamp(34px,6.4vw,68px);line-height:1.05;color:#fff6e2;text
 header{position:absolute;top:max(12px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff6e2}
 h2{margin:0;font-size:clamp(24px,3.4vw,38px);line-height:1.1;text-shadow:3px 3px 0 var(--night)}
 #progress{list-style:none;display:flex;justify-content:center;gap:16px;margin:8px 0 0;padding:0}
-#progress li{width:10px;height:10px;background:rgba(29,20,48,.55);box-shadow:0 0 0 2px #fff6e2}
+#progress li{position:relative;width:10px;height:10px;background:rgba(29,20,48,.55);box-shadow:0 0 0 2px #fff6e2}
 #progress li.seen{background:#ff8fb6}
 #progress li.here{background:var(--rose);transform:scale(1.5)}
+#progress button{position:absolute;inset:-14px -8px;padding:0;border:0;background:none;cursor:pointer} /* bigger than the square, easier to tap */
+#progress li.here button{inset:-9px -5px}
+#progress li:not(.here):hover{background:#ffd45c}
 footer{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));padding:0 16px;
   display:flex;flex-direction:column;align-items:center;gap:14px}
 #text{--b:var(--night);margin:0;background:rgba(29,20,48,.86);color:var(--paper);padding:6px 16px;max-width:680px;text-align:center;text-wrap:balance}
 nav{display:flex;gap:18px;width:min(680px,100%);justify-content:space-between}
 #fwd{margin-left:auto}
-#mute{margin-left:auto}
-#exit{margin-right:auto}
-#screen{position:absolute;left:50%;top:96px;transform:translateX(-50%);width:min(356px,84vw);height:200px;background:#000;pointer-events:auto;
-  box-shadow:0 -4px 0 #8a5cff,0 4px 0 #8a5cff,-4px 0 0 #8a5cff,4px 0 0 #8a5cff,0 0 40px #8a5cff}
-#screen iframe{display:block;width:100%;height:100%;border:0}
+#exit{margin:4px auto}
+#mute{position:absolute;z-index:5;margin:0;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;padding:0;display:grid;place-items:center}
+#mute svg{width:26px;height:22px;fill:currentColor}
+#mute .x,#mute.off .on{display:none}#mute.off .x{display:inline}
 
 #gift,#door{position:absolute;left:0;top:0;width:var(--g,84px);height:var(--g,84px);background:none;border:0;padding:0}
+#hug{position:absolute;left:0;top:0;width:calc(26*var(--u,4px));height:calc(52*var(--u,4px));background:none;border:0;padding:0;cursor:pointer}
+#door::before{content:"";position:absolute;left:50%;top:50%;width:calc(62*var(--u,4px));height:calc(60*var(--u,4px));transform:translate(-50%,-66.7%)} /* the whole building is clickable */
 #gift span,#door span{position:absolute;bottom:calc(100% + var(--lift,0px));left:50%;transform:translateX(-50%);background:#fffaf0;padding:4px 12px;white-space:nowrap;
   box-shadow:0 4px 0 var(--rose-d);animation:bob 1s steps(3) infinite alternate}
 @keyframes bob{to{margin-bottom:8px}}
@@ -90,7 +94,6 @@ nav{display:flex;gap:18px;width:min(680px,100%);justify-content:space-between}
   body{font-size:17px}.screen{gap:12px}footer{gap:8px}
   footer{flex-direction:row;justify-content:center}nav{display:contents}#back{order:-1}#fwd{margin-left:4px}
   #panel{max-height:calc(100dvh - 130px);top:48%}#panel canvas{max-height:calc(100dvh - 220px)}
-  #screen{left:16px;top:56px;transform:none;width:300px}
   #progress{margin-top:4px}#arena{height:120px}.slip textarea{height:52px}
 }
 @media (prefers-reduced-motion:reduce){#gift span,.letter,#door span{animation:none}}

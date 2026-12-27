@@ -28,7 +28,7 @@
     $("photos").append(el("figure", { className: "polaroid" }, pic, el("figcaption", { textContent: p.caption || "" })));
   });
   $("start-btn").onclick = () => {
-    $("start").hidden = true; $("game").hidden = false; playing = true;
+    $("start").hidden = true; $("game").hidden = false; playing = true; loadMusic();
     const jump = Number((location.hash.match(/stage=(\d+)/) || [])[1]); // testing shortcut: play.html#stage=4
     if (jump >= 1 && jump <= S.length) { state.target = state.from = jump - 1; state.x = stageX(jump - 1); }
     arrive();
@@ -36,7 +36,7 @@
   if (store.get()) unlock(); else $("pw").focus();
 
   /* ---------- walking ---------- */
-  S.forEach(() => $("progress").append(el("li")));
+  S.forEach((s, i) => $("progress").append(el("li", {}, el("button", { title: s.place, ariaLabel: "Go to " + s.place, onclick: () => teleport(i) }))));
   const finished = s => s.id === "philly" ? state.saidYes : s.id === "temple" ? !!state.wish : state.opened.has(s.id);
   function hud() {
     const i = state.target, s = S[i], w = state.walking, leg = Math.min(state.from, i);
@@ -49,47 +49,80 @@
     $("gift").firstElementChild.textContent = s.button || "";
     $("door").hidden = w || s.id !== "sf" || !!trip || !$("panel").hidden; $("door").firstElementChild.textContent = RAVE.button;
     $("exit").hidden = !inside; $("exit").textContent = RAVE.exit;
-    $("mute").hidden = !inside || !RAVE.youtube; $("mute").textContent = muted ? "Unmute" : "Mute";
+    $("mute").hidden = !Object.keys(songs).length; $("mute").classList.toggle("off", muted); $("mute").ariaLabel = $("mute").title = muted ? "Unmute" : "Mute";
     if (trip) { $("gift").hidden = $("back").hidden = $("fwd").hidden = true; }
+    $("hug").hidden = w || state.target !== LAST || !!trip || !$("panel").hidden || !PAL.src || !PAL.hug;
+    if (state.hugFrom) $("text").textContent = PAL.hugText || s.text;
     if (inside) { $("place").textContent = RAVE.place; $("text").textContent = RAVE.text; }
   }
   /* ---------- the club ---------- */
   // trip.step: "in" (walking to the door), "inside", "out" (walking back). Null when outside.
   const RAVE = { button: "Go inside", place: "The Rave", text: "Lasers. Just lasers.", exit: "Exit", ...C.rave };
+  const PAL = C.cheerer || {};
   let trip = null, inside = false, fade = null;
-  const swap = (to, then) => { fade = { at: performance.now(), done: false, run: () => { inside = to; then(); hud(); } }; };
+  const swap = (to, then) => { fade = { at: performance.now(), done: false, run: () => { inside = to; then(); hud(); syncMusic(); } }; };
   $("door").onclick = () => { closePanel(false); trip = { step: "in" }; state.dir = -1; hud(); };
+  // Hug: "tohug" (she walks over while he lands), "hug", then "out" (she steps back).
+  $("hug").onclick = () => { closePanel(false); trip = { step: "tohug" }; state.dir = -1; state.hugAsked = performance.now(); hud(); };
+  function endHug() { state.hugAsked = state.hugFrom = 0; state.cheerFrom = performance.now(); }
   function leave() {
     if (!inside || fade) return;
-    swap(false, () => { music(false); trip = { step: "out" }; state.dir = 1; });
+    swap(false, () => { trip = { step: "out" }; state.dir = 1; });
   }
   $("exit").onclick = leave;
 
-  // Music: YouTube's own player, shown as the club's screen. It only exists while she's inside.
+  /* ---------- music ---------- */
+  // Two hidden players: "trail" (from New York on) and "rave" (only inside the club). Files are set in config.js.
   let muted = false;
-  function music(on) {
-    const id = RAVE.youtube, box = $("screen");
-    box.replaceChildren(); box.hidden = !on || !id;
-    if (box.hidden) return;
-    const opts = new URLSearchParams({ autoplay: 1, loop: 1, playlist: id, playsinline: 1, enablejsapi: 1, rel: 0, mute: muted ? 1 : 0, start: RAVE.startAt || 0 });
-    box.append(el("iframe", { src: `https://www.youtube-nocookie.com/embed/${id}?${opts}`, title: "Music", allow: "autoplay; encrypted-media", referrerPolicy: "strict-origin-when-cross-origin" }));
+  const songs = {};
+  for (const [name, cfg] of Object.entries(C.music || {})) if (cfg.src) songs[name] = { cfg, audio: new Audio(), ready: false, on: false };
+  function loadMusic() { // called by the Start click, because browsers only allow sound after a click
+    for (const s of Object.values(songs)) {
+      const a = s.audio, start = s.cfg.startAt || 0, end = s.cfg.endAt || Infinity;
+      const again = () => { a.currentTime = start; if (s.on) a.play().catch(() => {}); };
+      a.volume = s.cfg.volume ?? 1; a.muted = muted;
+      a.onended = again; a.ontimeupdate = () => { if (a.currentTime >= end) again(); };
+      a.play().catch(() => {}); a.pause(); // lets phones play it later without another tap
+      fetch(s.cfg.src).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }).then(b => {
+        a.onloadedmetadata = () => { a.currentTime = start; s.ready = true; syncMusic(); };
+        a.src = URL.createObjectURL(b);
+      }).catch(e => console.warn("Music file not loaded:", s.cfg.src, e.message));
+    }
   }
-  function toggleMute() {
-    muted = !muted; hud();
-    const f = $("screen").firstChild;
-    if (f) f.contentWindow.postMessage(JSON.stringify({ event: "command", func: muted ? "mute" : "unMute", args: [] }), "https://www.youtube-nocookie.com");
+  function syncMusic() {
+    const from = S.findIndex(s => s.id === (C.music?.trail?.from || "newyork"));
+    const reached = playing && from >= 0 && state.x >= stageX(from) - 1;
+    const want = { trail: reached && !inside, rave: inside };
+    for (const [name, s] of Object.entries(songs)) {
+      const on = !!want[name] && s.ready && !document.hidden;
+      if (on === s.on) continue;
+      s.on = on;
+      if (on) s.audio.play().catch(() => { s.on = false; }); // blocked: the next click tries again
+      else { s.audio.pause(); if (!want[name] && (name === "rave" || !reached)) s.audio.currentTime = s.cfg.startAt || 0; }
+    }
   }
-  $("mute").onclick = toggleMute;
+  for (const ev of ["click", "keydown"]) addEventListener(ev, () => syncMusic());
+  document.addEventListener("visibilitychange", syncMusic);
+  $("mute").onclick = () => { muted = !muted; for (const s of Object.values(songs)) s.audio.muted = muted; hud(); };
   function walkTrip(step) {
     if (!trip || trip.step === "inside" || fade) return;
-    const home = stageX(state.target), goal = trip.step === "in" ? home + Scenery.DOOR : home;
+    const home = stageX(state.target), goal = trip.step === "in" ? home + Scenery.DOOR : trip.step === "tohug" ? home - 11 : home, now = performance.now();
+    if (trip.step === "hug") {
+      if (now - state.hugFrom > (PAL.hugSeconds || 5) * 1000) { endHug(); trip = { step: "out", focus: "hug" }; state.dir = 1; hud(); }
+      return;
+    }
     if (Math.abs(goal - state.x) > step) { state.x += Math.sign(goal - state.x) * step; return; }
     state.x = goal;
-    if (trip.step === "in") swap(true, () => { trip = { step: "inside" }; music(true); $("exit").hidden = false; $("exit").focus({ preventScroll: true }); });
-    else { trip = null; hud(); $("door").focus({ preventScroll: true }); }
+    if (trip.step === "tohug") {
+      trip.still = true;
+      if (now - state.hugAsked > (PAL.jumpEvery || .8) * 700 + 60) { trip = { step: "hug" }; state.hugFrom = now; hud(); }
+      return;
+    }
+    if (trip.step === "in") swap(true, () => { trip = { step: "inside" }; $("exit").hidden = false; $("exit").focus({ preventScroll: true }); });
+    else { const back = trip.focus || "door"; trip = null; hud(); $(back).focus({ preventScroll: true }); }
   }
 
-  function arrive() { state.walking = false; state.x = stageX(state.target); state.from = state.target; hud(); }
+  function arrive() { state.walking = false; state.x = stageX(state.target); state.from = state.target; hud(); syncMusic(); }
   function go(d) {
     if (!playing || trip) return;
     let to;
@@ -102,6 +135,11 @@
       state.from = state.target;
     }
     closePanel(false); state.target = to; state.dir = d; state.walking = true; hud();
+  }
+  function teleport(i) { // clicking a square at the top: fade out, land at that stop
+    if (!playing || fade || (i === state.target && !state.walking && !trip)) return;
+    closePanel(false);
+    swap(false, () => { trip = null; endHug(); state.target = i; state.dir = 1; arrive(); });
   }
   $("back").onclick = () => go(-1); $("fwd").onclick = () => go(1);
   addEventListener("keydown", e => {
@@ -214,7 +252,7 @@
     canvas.width = W * 2; canvas.height = H * 2; ctx.setTransform(2, 0, 0, 2, 0, 0);
     GY = H - Math.round(Math.max(48, Math.min(170, innerHeight * .3) / scale));
     giftSize = Math.max(48, 25 * scale); $("gift").style.setProperty("--g", giftSize + "px");
-    $("door").style.setProperty("--g", giftSize + "px"); $("door").style.setProperty("--lift", 34 * scale + "px"); // label sits above the roof, clear of the sign
+    $("door").style.setProperty("--g", giftSize + "px"); $("door").style.setProperty("--u", scale + "px"); $("hug").style.setProperty("--u", scale + "px"); $("door").style.setProperty("--lift", 34 * scale + "px"); // label sits above the roof, clear of the sign
     $("gift").style.setProperty("--lift", (scale < 4 ? Math.max(0, (C.character.displayHeight || 24) - 22) * scale : 0) + "px"); // keep the label off her face on phones
   }
   addEventListener("resize", resize); resize();
@@ -225,10 +263,10 @@
       if (Math.abs(goal - state.x) <= step) arrive(); else state.x += Math.sign(goal - state.x) * step;
     }
     for (const f of Scenery.flowers) if (!f.at && playing && f.x < state.x + 22) f.at = t + (f.x < state.x - 60 ? -999 : 0);
-    walkTrip(C.walkSpeed * dt);
+    walkTrip(C.walkSpeed * dt); if (state.walking) syncMusic();
     const camX = state.x + 16;
     if (inside) Scenery.rave(ctx, { W, H, GY, T: t });
-    else { Scenery.draw(ctx, { ...state, walking: state.walking || !!trip && !fade, W, H, GY, camX, camH: height(state.x), T: t }); fireworks(t, dt); }
+    else { Scenery.draw(ctx, { ...state, walking: state.walking || !!trip && !trip.still && !fade, W, H, GY, camX, camH: height(state.x), T: t }); fireworks(t, dt); }
     if (fade) { // to black and back, swapping rooms in the middle
       const k = (performance.now() - fade.at) / 280;
       if (k >= 1 && !fade.done) { fade.done = true; fade.run(); }
@@ -237,6 +275,8 @@
     }
     const g = $("gift");
     if (!g.hidden) g.style.transform = `translate(${(stageX(state.target) + 38 - camX + W / 2) * innerWidth / W - giftSize / 2}px,${(GY - 11) * innerHeight / H - giftSize / 2}px)`;
+    const hg = $("hug");
+    if (!hg.hidden) hg.style.transform = `translate(${(stageX(LAST) + Scenery.PAL - 13 - camX + W / 2) * innerWidth / W}px,${(GY - 50) * innerHeight / H}px)`;
     const dr = $("door");
     if (!dr.hidden) dr.style.transform = `translate(${(stageX(state.target) + Scenery.DOOR - camX + W / 2) * innerWidth / W - giftSize / 2}px,${(GY - 20) * innerHeight / H - giftSize / 2}px)`;
     if (painter && t - painterLast > 30) { painterStart ||= t; painterLast = t; painter(t - painterStart); }

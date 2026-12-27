@@ -215,15 +215,46 @@ window.Scenery = (() => {
       R(L + 9, y - 50, 44, 16, "#1b1629"); text("RAVE", L + 16, y - 47, "#ff4fd8", 2);
     },
     summit(x, y) {
-      const p = x - 40; R(p, y - 62, 2, 64, "#7a5a4a"); for (let i = 0; i < 30; i++) { const w = round(sin(T * .005 - i * .25) * 2 * i / 30); R(p + 2 + i, y - 61 + w, 1, 19, i % 10 < 5 ? "#e8487f" : "#f0588c"); }
+      const p = x - 56; R(p, y - 62, 2, 64, "#7a5a4a"); for (let i = 0; i < 30; i++) { const w = round(sin(T * .005 - i * .25) * 2 * i / 30); R(p + 2 + i, y - 61 + w, 1, 19, i % 10 < 5 ? "#e8487f" : "#f0588c"); }
       map([".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."], { "#": "#fff" }, p + 12, y - 55 + round(sin(T * .005 - 4)));
       [[0, 34, 8], [4, 26, 7], [8, 18, 6], [12, 10, 5]].forEach(([b, w, h], i) => R(p - w / 2 + 1, y - b - 4, w, h, ["#77809c", "#8a93ae", "#77809c", "#9aa3bc"][i]));
       sign(x + 82, y + 3, "THE TOP");
     },
   };
-  function tree(x, y, kind, s = 1) {
+  // Jumping up and down at the top, next to where the hiker stops.
+  const pal = HIKE.cheerer && HIKE.cheerer.src ? Object.assign(new Image(), { src: HIKE.cheerer.src }) : null;
+  const hugging = HIKE.cheerer && HIKE.cheerer.hug ? Object.assign(new Image(), { src: HIKE.cheerer.hug }) : null;
+  const PAL = -27; // where he stands, measured from the stop
+  function pose(img, f, x, y) {
+    const C = HIKE.cheerer, h = C.displayHeight || C.frameHeight / 2, w = h * C.frameWidth / C.frameHeight;
+    g.drawImage(img, f * C.frameWidth, 0, C.frameWidth, C.frameHeight, round((x - w / 2) * 2) / 2, y - h, w, h);
+  }
+  const HEART = [".#.#.", "#####", "#####", ".###.", "..#.."];
+  function heartAt(x, y, c) { map(HEART, { "#": "#fff6fa" }, x + 1, y + 1); map(HEART, { "#": c }, x, y); }
+  // o.cheerFrom: when he started jumping. o.hugAsked: when he was clicked (he lands and waits). o.hugFrom: when the hug began.
+  function cheerer(x, y, o) {
+    if (!pal || !pal.naturalWidth) return;
+    const C = HIKE.cheerer, every = (C.jumpEvery || .8) * 1000, from = o.cheerFrom || 0;
+    if (o.hugFrom && hugging && hugging.naturalWidth) {
+      const t = T - o.hugFrom, n = C.hugFrames || 1, f = floor(t / 380) % n;
+      g.globalAlpha = .22; R(x - 9, y - 1, 30, 2, "#1d1430"); g.globalAlpha = 1;
+      pose(hugging, f, x + 4.5, y);
+      for (let i = 0; i < 7; i++) { // hearts floating up
+        const p = (t / 2400 + 1 - i / 7) % 1; if (t < i / 7 * 2400) continue;
+        g.globalAlpha = min(1, (1 - p) * 2); heartAt(x + 3 + (hash(i + 3) - .5) * 34 + sin(t * .003 + i * 2) * 3, y - 40 - p * 34, ["#ff4f86", "#e8487f", "#ff8fb6"][i % 3]);
+      }
+      g.globalAlpha = 1; return;
+    }
+    let k = (T - from) / every; k -= floor(k);
+    if (o.hugAsked) { const n = floor((o.hugAsked - from) / every), k0 = (o.hugAsked - from) / every - n; k = k0 < .3 ? 0 : min(1, (T - from) / every - n) % 1; } // finish this jump, then stand still
+    const air = clamp((k - .3) / .7), up = round(4 * air * (1 - air) * (C.jumpHeight ?? 9) * 2) / 2; // first 30%: on the ground, bending the knees
+    g.globalAlpha = .22 - up * .01; R(x - 8 + up / 3, y - 1, 16 - up / 1.5, 2, "#1d1430"); g.globalAlpha = 1;
+    pose(pal, floor(k * (C.frames || 1)), x, y - up);
+    if (hugging && !o.hugAsked) heartAt(x + 11, y - 43 + round(sin(T * .005)), "#ff4f86"); // hint: he can be clicked
+  }
+  function tree(x, y, kind, s = 1, n = 0) { // n picks the maple colour
     if (kind === 1) { // maple
-      R(x - 2, y - 12 * s, 3 + s, 12 * s + 2, "#6a4634"); const c = ["#e0702f", "#d2532c", "#eda13a"][floor(hash(x) * 3) % 3];
+      R(x - 2, y - 12 * s, 3 + s, 12 * s + 2, "#6a4634"); const c = ["#e0702f", "#d2532c", "#eda13a"][n % 3];
       for (const [a, b, w, h] of [[-9, -24, 18, 9], [-12, -18, 24, 8], [-6, -28, 12, 5]]) R(x + a * s, y + b * s, w * s, h * s, c); R(x - 6 * s, y - 23 * s, 5 * s, 2 * s, "#ffc46a");
     } else { // pine
       const c = kind === 3 ? "#5c7f86" : "#2f6b4c"; R(x - 1, y - 5, 3, 7, "#5a3f34");
@@ -233,7 +264,7 @@ window.Scenery = (() => {
   const props = [];
   for (let s = 0; s < LAST; s++) { if (HIKE.stages[s].id === "temple") continue;
     for (let i = 0; i < 9; i++) { const p = prog(stageX(s) + 320), x = stageX(s) + 158 + i * 38 + hash(s * 20 + i) * 18;
-      props.push({ x, kind: p < 1 ? 1 : p > 4 ? 3 : 2, dy: hash(x) * 6 }); } }
+      props.push({ x, n: i, kind: p < 1 ? 1 : p > 4 ? 3 : 2, dy: hash(x) * 6 }); } }
 
   /* ---------- the talking trail: flowers and Niu Lai ---------- */
   const flowers = [], herd = [], ti = HIKE.stages.findIndex(s => s.id === "temple");
@@ -312,14 +343,14 @@ window.Scenery = (() => {
     ({ W, H, GY, camX, camH, T } = o); const p = prog(camX), S = HIKE.stages;
     ctx.imageSmoothingEnabled = false; g = ctx; sky(p);
     if (layer.width !== W * 2 || layer.height !== H * 2) { layer.width = W * 2; layer.height = H * 2; }
-    lctx.setTransform(2, 0, 0, 2, 0, 0); lctx.imageSmoothingEnabled = false; // 2x, so the character can have finer pixels than the scenery
+    lctx.setTransform(2, 0, 0, 2, 0, 0); lctx.imageSmoothingEnabled = false; // 2x, so the characters can have finer pixels than the scenery
     g = lctx; g.clearRect(0, 0, W, H);
     const near = i => abs(stageX(i) - camX) < W / 2 + 180;
     S.forEach((s, i) => { if (BACK[s.id] && abs(stageX(i) - camX) < 420) BACK[s.id](round((stageX(i) - camX) * .6 + W / 2), sy(i * RISE + (camH - i * RISE) * .4) - 8); });
     for (let x = 0; x < W; x++) { // field behind the trail
       const wx = x + round(camX) - round(W / 2), q = prog(wx), y = sy(height(wx)); R(x, y - 14, 1, H, ramp(GRASS, q)); if (hash(wx) > .7) R(x, y - 14 + hash(wx + 9) * 10, 1, 2, ramp(GRASS_D, q));
     }
-    for (const t of props) { const x = sx(t.x); if (x > -30 && x < W + 30) tree(x, sy(height(t.x)) - 12 + t.dy, t.kind); }
+    for (const t of props) { const x = sx(t.x); if (x > -30 && x < W + 30) tree(x, sy(height(t.x)) - 12 + t.dy, t.kind, 1, t.n); }
     herd.forEach(niu);
     S.forEach((s, i) => { if (PLACE[s.id] && near(i)) PLACE[s.id](sx(stageX(i)), sy(i * RISE) - 6, o); });
     for (let x = 0; x < W; x++) { // trail, front grass, earth
@@ -333,7 +364,8 @@ window.Scenery = (() => {
     const night = smooth(2.2, 2.9, p) * (1 - smooth(3.6, 4.7, p));
     if (night) { g.globalCompositeOperation = "source-atop"; g.globalAlpha = .4 * night; R(0, 0, W, H, "#1a1450"); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
     S.forEach((s, i) => { if (s.button && near(i)) { const x = sx(stageX(i) + 38), y = sy(i * RISE) + 1; s.id === "temple" ? paper(x, y, o.wish) : gift(x, y, o.opened.has(s.id)); } });
-    hiker(sx(o.x), sy(height(o.x)) + 2, o.dir, o.walking, o.x > stageX(LAST) - 100);
+    if (near(LAST)) cheerer(sx(stageX(LAST) + PAL), sy(LAST * RISE) + 2, o);
+    if (!o.hugFrom) hiker(sx(o.x), sy(height(o.x)) + 2, o.dir, o.walking, o.x > stageX(LAST) - 100);
     flowers.forEach(f => { if (f.front) flower(f); });
     ctx.drawImage(layer, 0, 0, W, H);
   }
@@ -376,5 +408,5 @@ window.Scenery = (() => {
       g.drawImage(dancer, floor(beat) % 4 * C.frameWidth, 0, C.frameWidth, C.frameHeight, round(W / 2 - w / 2), y - h, w, h);
     } else hiker(round(W / 2), y, floor(beat / 2) % 2 ? 1 : -1, true);
   }
-  return { draw, rave, height, stageX, flowers, LAST, DOOR };
+  return { draw, rave, height, stageX, flowers, LAST, DOOR, PAL };
 })();
