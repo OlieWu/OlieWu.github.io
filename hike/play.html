@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Hike up a Mountain of Us</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<form id="gate" class="screen">
+  <label for="pw" id="gate-hint"></label>
+  <div class="row">
+    <input id="pw" type="password" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button class="btn main">Enter</button>
+  </div>
+  <p id="gate-msg" role="alert"></p>
+</form>
+
+<main id="start" class="screen" hidden>
+  <h1></h1>
+  <div id="photos"></div>
+  <button id="start-btn" class="btn main big">Start</button>
+</main>
+
+<div id="game" hidden>
+  <header>
+    <h2 id="place"></h2>
+    <ol id="progress" aria-hidden="true"></ol>
+  </header>
+  <button id="gift" hidden><span></span></button>
+  <button id="door" hidden><span></span></button>
+  <div id="screen" hidden></div>
+  <section id="panel" role="dialog" aria-label="Gift" tabindex="-1" hidden></section>
+  <footer>
+    <p id="text" aria-live="polite"></p>
+    <nav>
+      <button id="back" class="btn">&#8592; Back</button>
+      <button id="fwd" class="btn main">Forward &#8594;</button>
+      <button id="mute" class="btn" hidden></button>
+      <button id="exit" class="btn main" hidden></button>
+    </nav>
+  </footer>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/flowers.js"></script>
+<script src="js/heart.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
